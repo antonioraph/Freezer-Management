@@ -1,0 +1,2236 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreezerFlow — Cloud-Synced Freezer Inventory</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-sky-200 selection:text-sky-900 pb-28">
+
+  <!-- Top App Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Brand + Live Sync Status Pill -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v20m0-20l-3 3m3-3l3 3m-3 17l-3-3m3 3l3-3M2 12h20M2 12l3-3m-3 3l3 3m17-3l-3-3m3 3l-3 3M4.93 4.93l14.14 14.14M4.93 19.07L19.07 4.93" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">FreezerFlow</h1>
+            <span id="headerCodeBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200/80 text-[11px] font-bold tracking-wide text-sky-700">
+              ---
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <p id="syncStatusText" class="text-[11px] text-slate-500 font-medium truncate">Connecting to cloud...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Action Buttons -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Prominent Sync / Share Button -->
+        <button
+          id="btnOpenSync"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white shadow-xs transition cursor-pointer"
+          title="Household Cloud Sync & Share Link"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <span>Sync / Share</span>
+        </button>
+
+        <!-- Categories Button -->
+        <button
+          id="btnOpenCategories"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 transition cursor-pointer"
+          title="Add or Delete Categories"
+        >
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+          </svg>
+          <span class="hidden md:inline">Categories</span>
+          <span class="px-1.5 py-0.2 bg-white rounded-md text-[11px] text-slate-600 border border-slate-200/80" id="categoryCountBadge">0</span>
+        </button>
+
+        <!-- Saved Dropdown List Button -->
+        <button
+          id="btnOpenCatalog"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 transition cursor-pointer"
+          title="Manage Saved Item Dropdown List"
+        >
+          <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7" />
+          </svg>
+          <span class="hidden sm:inline">Saved List</span>
+          <span class="px-1.5 py-0.2 bg-white rounded-md text-[11px] text-slate-600 border border-slate-200/80" id="catalogCountBadge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Sample Data / Welcome Banner -->
+    <div id="sampleBanner" class="hidden rounded-2xl bg-sky-50 border border-sky-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-2.5">
+        <span class="text-sky-600 mt-0.5 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </span>
+        <div class="text-xs text-sky-900">
+          <p class="font-semibold">Loaded with sample freezer items</p>
+          <p class="text-sky-700 mt-0.5">Tap <strong>Sync / Share</strong> anytime to copy an invite link so another phone updates this exact freezer live.</p>
+        </div>
+      </div>
+      <button
+        id="btnClearSampleBanner"
+        type="button"
+        class="self-end sm:self-center shrink-0 px-3 py-1.5 rounded-xl bg-white hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition cursor-pointer"
+      >
+        Clear Sample Data
+      </button>
+    </div>
+
+    <!-- Summary Stats Row -->
+    <section class="grid grid-cols-3 gap-2.5 sm:gap-3.5" aria-label="Inventory Summary">
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs">
+        <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">In Freezer</p>
+        <p id="statTotalUnits" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">0</p>
+        <p id="statDistinctItems" class="text-[11px] text-slate-500 mt-0.5">0 active entries</p>
+      </div>
+
+      <button
+        id="btnStatUseFirst"
+        type="button"
+        class="text-left bg-white hover:bg-amber-50/60 rounded-2xl p-3.5 border border-slate-200/80 shadow-xs transition cursor-pointer group"
+      >
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-amber-600">Use First</p>
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+        </div>
+        <p id="statUseFirst" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 group-hover:text-amber-700">0</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">3+ months old</p>
+      </button>
+
+      <button
+        id="btnStatOutOfStock"
+        type="button"
+        class="text-left bg-white hover:bg-rose-50/60 rounded-2xl p-3.5 border border-slate-200/80 shadow-xs transition cursor-pointer group"
+      >
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-rose-600">Out / Low</p>
+          <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+        </div>
+        <p id="statOutOfStock" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 group-hover:text-rose-700">0</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Ready to restock</p>
+      </button>
+    </section>
+
+    <!-- Quick Add / Restock Card with Hybrid Manual Input + Persistent Dropdown -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5">
+      <div class="flex items-center justify-between mb-3.5">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center text-xs font-bold">+</span>
+          <span>Add or Restock Item</span>
+        </h2>
+        <span class="text-[11px] font-medium text-slate-400">Auto-saves to household dropdown</span>
+      </div>
+
+      <form id="addItemForm" class="space-y-3.5" autocomplete="off">
+        <!-- Smart Hybrid Combobox: Manual Entry OR Select from Saved Dropdown -->
+        <div class="relative" id="comboboxWrapper">
+          <label for="itemNameInput" class="block text-xs font-semibold text-slate-600 mb-1">
+            Item Name <span class="font-normal text-slate-400">(type new or pick from saved list)</span>
+          </label>
+          <div class="relative flex items-center">
+            <input
+              id="itemNameInput"
+              type="text"
+              required
+              placeholder="e.g., Chicken Breasts, Homemade Chili..."
+              class="w-full pl-3.5 pr-20 py-3 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition"
+            />
+            <button
+              id="btnClearNameInput"
+              type="button"
+              class="hidden absolute right-10 p-1.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+              title="Clear input"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            <button
+              id="btnToggleDropdown"
+              type="button"
+              class="absolute right-1.5 p-2 rounded-lg text-slate-500 hover:text-sky-600 hover:bg-sky-50 transition cursor-pointer"
+              title="Show Saved Items Dropdown"
+              aria-label="Toggle saved items dropdown"
+            >
+              <svg id="dropdownChevron" class="w-5 h-5 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Custom Interactive Dropdown Menu -->
+          <div
+            id="savedItemsDropdown"
+            class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-xl z-40 max-h-64 overflow-y-auto divide-y divide-slate-100"
+          >
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Quantity, Unit, Category, Location Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
+          <!-- Quantity -->
+          <div class="col-span-1 sm:col-span-2">
+            <label for="itemQtyInput" class="block text-xs font-semibold text-slate-600 mb-1">Qty</label>
+            <input
+              id="itemQtyInput"
+              type="number"
+              min="0.1"
+              step="any"
+              value="1"
+              required
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+
+          <!-- Unit -->
+          <div class="col-span-1 sm:col-span-3">
+            <label for="itemUnitSelect" class="block text-xs font-semibold text-slate-600 mb-1">Unit</label>
+            <select
+              id="itemUnitSelect"
+              class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            >
+              <option value="packs">packs</option>
+              <option value="lbs">lbs</option>
+              <option value="bags">bags</option>
+              <option value="containers">containers</option>
+              <option value="items">items</option>
+              <option value="portions">portions</option>
+              <option value="loaves">loaves</option>
+            </select>
+          </div>
+
+          <!-- Category + Inline "+ New" -->
+          <div class="col-span-1 sm:col-span-4">
+            <div class="flex items-center justify-between mb-1">
+              <label for="itemCategorySelect" class="block text-xs font-semibold text-slate-600">Category</label>
+              <button
+                id="btnInlineAddCategory"
+                type="button"
+                class="text-[11px] font-semibold text-sky-600 hover:text-sky-700 cursor-pointer"
+                title="Quick add a new category"
+              >
+                + New
+              </button>
+            </div>
+            <select
+              id="itemCategorySelect"
+              class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            >
+              <!-- Populated dynamically -->
+            </select>
+            <!-- Quick Inline New Category Input Bar -->
+            <div id="inlineCategoryCreator" class="hidden mt-1.5 flex items-center gap-1.5">
+              <input
+                id="inlineNewCategoryInput"
+                type="text"
+                placeholder="New category..."
+                class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50/40 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+              <button
+                id="btnSaveInlineCategory"
+                type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+              >
+                Add
+              </button>
+              <button
+                id="btnCancelInlineCategory"
+                type="button"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer shrink-0"
+                title="Cancel"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <!-- Location -->
+          <div class="col-span-1 sm:col-span-3">
+            <label for="itemLocationSelect" class="block text-xs font-semibold text-slate-600 mb-1">Section</label>
+            <select
+              id="itemLocationSelect"
+              class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            >
+              <option value="Main Shelf">Main Shelf</option>
+              <option value="Top Rack">Top Rack</option>
+              <option value="Drawer / Bin">Drawer / Bin</option>
+              <option value="Door">Door</option>
+              <option value="Deep Chest">Deep Chest</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Date Frozen & Submit Row -->
+        <div class="flex flex-col sm:flex-row sm:items-end gap-2.5 pt-0.5">
+          <div class="sm:w-44">
+            <label for="itemDateInput" class="block text-xs font-semibold text-slate-600 mb-1">Date Frozen</label>
+            <input
+              id="itemDateInput"
+              type="date"
+              required
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+
+          <div class="flex-1">
+            <label for="itemNoteInput" class="block text-xs font-semibold text-slate-600 mb-1">Note <span class="font-normal text-slate-400">(optional)</span></label>
+            <input
+              id="itemNoteInput"
+              type="text"
+              placeholder="e.g., Boneless, vacuum sealed..."
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Add to Freezer</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Search, Filter & Sort Controls -->
+    <section class="space-y-3" aria-label="Search and Filters">
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search freezer items, notes, or locations..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+          />
+        </div>
+
+        <div class="flex gap-2">
+          <select
+            id="filterLocationSelect"
+            aria-label="Filter by freezer section"
+            class="flex-1 sm:w-36 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500"
+          >
+            <option value="ALL">All Sections</option>
+            <option value="Main Shelf">Main Shelf</option>
+            <option value="Top Rack">Top Rack</option>
+            <option value="Drawer / Bin">Drawer / Bin</option>
+            <option value="Door">Door</option>
+            <option value="Deep Chest">Deep Chest</option>
+          </select>
+
+          <select
+            id="sortSelect"
+            aria-label="Sort inventory"
+            class="flex-1 sm:w-44 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500"
+          >
+            <option value="oldest">Sort: Oldest First (Use First)</option>
+            <option value="newest">Sort: Newest First</option>
+            <option value="name">Sort: Name (A–Z)</option>
+            <option value="qty_asc">Sort: Lowest Qty First</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Category & Status Filter Pills -->
+      <div id="categoryPills" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Rolling Inventory List -->
+    <section aria-label="Freezer Inventory Items" class="space-y-3">
+      <div class="flex items-center justify-between px-0.5">
+        <h2 id="listHeading" class="text-xs font-bold uppercase tracking-wider text-slate-500">Current Inventory</h2>
+        <span id="visibleCountLabel" class="text-xs text-slate-400 font-medium">0 items</span>
+      </div>
+
+      <div id="inventoryList" class="space-y-2.5">
+        <!-- Inventory Cards rendered here -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200"
+  >
+    <div class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+      <span id="toastMessage">Saved</span>
+    </div>
+  </div>
+
+  <!-- Modal 1: Household Cloud Sync, Invite Link & Backup -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Household Cloud Sync</h3>
+            <p id="modalSyncSubtitle" class="text-xs text-slate-500">Share this freezer live across phones &amp; computers</p>
+          </div>
+        </div>
+        <button id="btnCloseSync" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Current Household Sync Code Box -->
+        <div class="rounded-2xl bg-gradient-to-br from-sky-50 to-cyan-50/70 border border-sky-200/90 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800">Your Household Sync Code</span>
+            <span id="modalConnectionBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+              Live Synced
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2.5 border border-sky-200/80">
+            <code id="displayHouseholdCode" class="text-lg sm:text-xl font-extrabold tracking-widest text-slate-900 select-all">
+              ------
+            </code>
+            <button
+              id="btnCopySyncCode"
+              type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer shrink-0"
+            >
+              Copy Code
+            </button>
+          </div>
+
+          <button
+            id="btnCopyInviteLink"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            <span>Copy Direct Invite Link (Auto-Connects)</span>
+          </button>
+          <p class="text-[11px] text-sky-800/80 leading-relaxed">
+            Text or email this invite link to someone else. When they open it, their phone automatically connects to this exact freezer in real time.
+          </p>
+        </div>
+
+        <!-- Join Another Household Code -->
+        <div class="space-y-2.5 pt-1">
+          <label for="joinCodeInput" class="block text-xs font-bold text-slate-700">
+            Join an Existing Household Freezer
+          </label>
+          <form id="joinHouseholdForm" class="space-y-2.5">
+            <div class="flex gap-2">
+              <input
+                id="joinCodeInput"
+                type="text"
+                maxlength="14"
+                placeholder="Enter code (e.g., FRZ-84K)"
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white text-sm font-bold uppercase tracking-wider text-slate-900 placeholder:font-normal placeholder:normal-case placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+              <button
+                type="submit"
+                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer shrink-0"
+              >
+                Connect
+              </button>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+              <input
+                id="chkMergeLocalOnJoin"
+                type="checkbox"
+                class="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+              />
+              <span>Merge my current items &amp; dropdown names into the joined freezer</span>
+            </label>
+          </form>
+        </div>
+
+        <!-- Offline / JSON Backup & Reset -->
+        <div class="pt-4 border-t border-slate-100 space-y-3">
+          <p class="text-xs font-bold text-slate-700">Backup &amp; Maintenance</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnExportJson" type="button" class="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Export JSON</span>
+            </button>
+
+            <label class="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Import JSON</span>
+              <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button id="btnNewHouseholdCode" type="button" class="flex-1 py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold cursor-pointer">
+              Start Fresh Freezer Code
+            </button>
+            <button id="btnClearInventoryOnly" type="button" class="flex-1 py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold cursor-pointer">
+              Clear Active Items
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Manage Saved Items Dropdown Catalog -->
+  <div id="catalogModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Saved Dropdown Items</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Synced across your household for one-tap autofill.</p>
+        </div>
+        <button id="btnCloseCatalog" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="catalogAddForm" class="p-4 bg-slate-50 border-b border-slate-100 space-y-2.5">
+        <div class="flex gap-2">
+          <input
+            id="catalogNewNameInput"
+            type="text"
+            required
+            placeholder="Add item name to dropdown list..."
+            class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+          />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer shrink-0">
+            Save Name
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <select id="catalogNewCategorySelect" aria-label="Default Category" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <!-- Populated dynamically -->
+          </select>
+          <select id="catalogNewUnitSelect" aria-label="Default Unit" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="packs">packs</option>
+            <option value="lbs">lbs</option>
+            <option value="bags">bags</option>
+            <option value="containers">containers</option>
+            <option value="items">items</option>
+            <option value="portions">portions</option>
+            <option value="loaves">loaves</option>
+          </select>
+          <select id="catalogNewLocationSelect" aria-label="Default Section" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="Main Shelf">Main Shelf</option>
+            <option value="Top Rack">Top Rack</option>
+            <option value="Drawer / Bin">Drawer / Bin</option>
+            <option value="Door">Door</option>
+            <option value="Deep Chest">Deep Chest</option>
+          </select>
+        </div>
+      </form>
+
+      <div id="catalogListContainer" class="p-4 overflow-y-auto space-y-2 flex-1">
+        <!-- Catalog items rendered here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Manage Categories (Add & Delete) -->
+  <div id="categoriesModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Manage Categories</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Add custom categories or delete ones you don't use.</p>
+        </div>
+        <button id="btnCloseCategories" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="categoryAddForm" class="p-4 bg-slate-50 border-b border-slate-100 flex gap-2">
+        <input
+          id="categoryNewNameInput"
+          type="text"
+          required
+          placeholder="e.g., Kids Snacks, Soups, Leftovers..."
+          class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+        />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer shrink-0">
+          Add Category
+        </button>
+      </form>
+
+      <div id="categoriesListContainer" class="p-4 overflow-y-auto space-y-2 flex-1">
+        <!-- Categories rendered dynamically -->
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500">
+        Deleting a category automatically moves any items in it to <strong>Other</strong> so nothing is lost.
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Edit Inventory Entry -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Edit Freezer Item</h3>
+        <button id="btnCloseEdit" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="editItemForm" class="p-5 space-y-3.5">
+        <input type="hidden" id="editItemId" />
+        <div>
+          <label for="editName" class="block text-xs font-semibold text-slate-600 mb-1">Item Name</label>
+          <input id="editName" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editQty" class="block text-xs font-semibold text-slate-600 mb-1">Quantity</label>
+            <input id="editQty" type="number" min="0" step="any" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label for="editUnit" class="block text-xs font-semibold text-slate-600 mb-1">Unit</label>
+            <select id="editUnit" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="packs">packs</option>
+              <option value="lbs">lbs</option>
+              <option value="bags">bags</option>
+              <option value="containers">containers</option>
+              <option value="items">items</option>
+              <option value="portions">portions</option>
+              <option value="loaves">loaves</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editCategory" class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+            <select id="editCategory" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div>
+            <label for="editLocation" class="block text-xs font-semibold text-slate-600 mb-1">Section</label>
+            <select id="editLocation" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="Main Shelf">Main Shelf</option>
+              <option value="Top Rack">Top Rack</option>
+              <option value="Drawer / Bin">Drawer / Bin</option>
+              <option value="Door">Door</option>
+              <option value="Deep Chest">Deep Chest</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="editDate" class="block text-xs font-semibold text-slate-600 mb-1">Date Frozen</label>
+          <input id="editDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <div>
+          <label for="editNote" class="block text-xs font-semibold text-slate-600 mb-1">Note</label>
+          <input id="editNote" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <div class="flex items-center justify-between pt-2 gap-3">
+          <button id="btnDeleteEntry" type="button" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer">
+            Delete Entry
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold cursor-pointer">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase Cloud Sync + FreezerFlow Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const CACHE_KEY_PREFIX = 'freezerflow_cloud_cache_';
+    const ACTIVE_CODE_KEY = 'freezerflow_active_household_code';
+    const FALLBACK_CATEGORY = 'Other';
+    const DEFAULT_CATEGORIES = [
+      'Meat & Poultry',
+      'Prepared Meals',
+      'Veggies & Fruit',
+      'Bread & Baked',
+      'Seafood',
+      'Dairy & Ice Cream',
+      'Other'
+    ];
+
+    // Firebase Environment Globals
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    let firebaseConfig = null;
+    try {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        firebaseConfig = typeof __firebase_config === 'string'
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+      }
+    } catch (e) {
+      console.warn('Could not parse __firebase_config:', e);
+    }
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeSnapshot = null;
+    let isCloudReady = false;
+    let hasReceivedFirstSnapshot = false;
+
+    // Generate human-readable 6-char Household Sync Code (e.g., FRZ-84K)
+    function generateHouseholdCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let part1 = '';
+      let part2 = '';
+      for (let i = 0; i < 3; i++) {
+        part1 += chars[Math.floor(Math.random() * chars.length)];
+        part2 += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return `${part1}-${part2}`;
+    }
+
+    function normalizeHouseholdCode(raw) {
+      if (!raw) return '';
+      const cleaned = String(raw).toUpperCase().replace(/[^A-Z0-9-]/g, '').trim();
+      if (cleaned.length === 6 && !cleaned.includes('-')) {
+        return `${cleaned.slice(0, 3)}-${cleaned.slice(3)}`;
+      }
+      return cleaned;
+    }
+
+    // Check URL ?code=... or #code=... so invite links auto-connect immediately
+    function getCodeFromUrl() {
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const queryCode = urlParams.get('code');
+        if (queryCode) return normalizeHouseholdCode(queryCode);
+
+        if (window.location.hash && window.location.hash.includes('code=')) {
+          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+          const hashCode = hashParams.get('code');
+          if (hashCode) return normalizeHouseholdCode(hashCode);
+        }
+      } catch (e) {
+        // Ignore URL parsing errors
+      }
+      return '';
+    }
+
+    function updateUrlWithCode(code) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('code', code);
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) {
+        // Fallback hash update if replaceState restricted in sandboxed iframe
+        try {
+          window.location.hash = `code=${encodeURIComponent(code)}`;
+        } catch (err) {
+          // Safe ignore
+        }
+      }
+    }
+
+    function buildInviteUrl(code) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('code', code);
+        return url.toString();
+      } catch (e) {
+        return `${window.location.origin}${window.location.pathname}?code=${encodeURIComponent(code)}`;
+      }
+    }
+
+    // Helper: Format YYYY-MM-DD relative to today
+    function getRelativeDateISO(daysOffset) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function createInitialSampleState(isJoinedExternal = false) {
+      if (isJoinedExternal) {
+        return {
+          isSampleData: false,
+          categories: [...DEFAULT_CATEGORIES],
+          savedCatalog: [],
+          inventory: [],
+          updatedAt: Date.now()
+        };
+      }
+      return {
+        isSampleData: true,
+        categories: [...DEFAULT_CATEGORIES],
+        savedCatalog: [
+          { name: 'Boneless Chicken Breasts', category: 'Meat & Poultry', unit: 'packs', location: 'Main Shelf' },
+          { name: 'Homemade Beef Chili', category: 'Prepared Meals', unit: 'containers', location: 'Top Rack' },
+          { name: 'Ground Beef (1 lb)', category: 'Meat & Poultry', unit: 'lbs', location: 'Drawer / Bin' },
+          { name: 'Wild Blueberries', category: 'Veggies & Fruit', unit: 'bags', location: 'Door' },
+          { name: 'Sourdough Boule', category: 'Bread & Baked', unit: 'loaves', location: 'Main Shelf' },
+          { name: 'Salmon Fillets', category: 'Seafood', unit: 'portions', location: 'Top Rack' }
+        ],
+        inventory: [
+          {
+            id: 'sample-1',
+            name: 'Homemade Beef Chili',
+            qty: 2,
+            unit: 'containers',
+            category: 'Prepared Meals',
+            location: 'Top Rack',
+            dateFrozen: getRelativeDateISO(-135),
+            note: 'Quart containers, spicy'
+          },
+          {
+            id: 'sample-2',
+            name: 'Boneless Chicken Breasts',
+            qty: 4,
+            unit: 'packs',
+            category: 'Meat & Poultry',
+            location: 'Main Shelf',
+            dateFrozen: getRelativeDateISO(-42),
+            note: '2 breasts per vacuum pack'
+          },
+          {
+            id: 'sample-3',
+            name: 'Ground Beef (1 lb)',
+            qty: 3,
+            unit: 'lbs',
+            category: 'Meat & Poultry',
+            location: 'Drawer / Bin',
+            dateFrozen: getRelativeDateISO(-12),
+            note: '85/15 lean'
+          },
+          {
+            id: 'sample-4',
+            name: 'Wild Blueberries',
+            qty: 1,
+            unit: 'bags',
+            category: 'Veggies & Fruit',
+            location: 'Door',
+            dateFrozen: getRelativeDateISO(-95),
+            note: 'For smoothies'
+          },
+          {
+            id: 'sample-5',
+            name: 'Sourdough Boule',
+            qty: 0,
+            unit: 'loaves',
+            category: 'Bread & Baked',
+            location: 'Main Shelf',
+            dateFrozen: getRelativeDateISO(-20),
+            note: 'Pre-sliced'
+          }
+        ],
+        updatedAt: Date.now()
+      };
+    }
+
+    function ensureCategoriesValid(targetState) {
+      if (!Array.isArray(targetState.categories) || targetState.categories.length === 0) {
+        targetState.categories = [...DEFAULT_CATEGORIES];
+      }
+      const knownLower = new Set(targetState.categories.map((c) => c.toLowerCase()));
+      [...(targetState.inventory || []), ...(targetState.savedCatalog || [])].forEach((entry) => {
+        if (entry.category && !knownLower.has(entry.category.toLowerCase())) {
+          targetState.categories.push(entry.category);
+          knownLower.add(entry.category.toLowerCase());
+        }
+      });
+      if (!knownLower.has(FALLBACK_CATEGORY.toLowerCase())) {
+        targetState.categories.push(FALLBACK_CATEGORY);
+      }
+    }
+
+    // Determine initial Household Sync Code (URL invite link takes priority over stored code)
+    const urlInviteCode = getCodeFromUrl();
+    let activeHouseholdCode = urlInviteCode || localStorage.getItem(ACTIVE_CODE_KEY) || generateHouseholdCode();
+    localStorage.setItem(ACTIVE_CODE_KEY, activeHouseholdCode);
+    updateUrlWithCode(activeHouseholdCode);
+
+    // Load cached state for this Household Code immediately so UI renders instantaneously
+    function loadCachedStateForCode(code, isJoinedExternal = false) {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY_PREFIX + code);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.savedCatalog)) parsed.savedCatalog = [];
+          if (!Array.isArray(parsed.inventory)) parsed.inventory = [];
+          ensureCategoriesValid(parsed);
+          return parsed;
+        }
+      } catch (e) {
+        // Ignore cache error
+      }
+      return createInitialSampleState(isJoinedExternal);
+    }
+
+    function saveLocalCache(code, targetState) {
+      try {
+        localStorage.setItem(CACHE_KEY_PREFIX + code, JSON.stringify(targetState));
+      } catch (e) {
+        // Ignore quota warnings
+      }
+    }
+
+    // App State
+    let state = loadCachedStateForCode(activeHouseholdCode, Boolean(urlInviteCode));
+    let activeFilter = 'ALL';
+    let searchQuery = '';
+    let locationFilter = 'ALL';
+    let sortBy = 'oldest';
+    let isDropdownOpen = false;
+    let pendingDeleteConfirmId = null;
+    let toastTimer = null;
+
+    // Update UI Sync Status Indicators
+    function setSyncStatus(status, detailText) {
+      const dot = document.getElementById('syncStatusDot');
+      const text = document.getElementById('syncStatusText');
+      const modalBadge = document.getElementById('modalConnectionBadge');
+      const headerCode = document.getElementById('headerCodeBadge');
+      const displayCode = document.getElementById('displayHouseholdCode');
+
+      if (headerCode) headerCode.textContent = activeHouseholdCode;
+      if (displayCode) displayCode.textContent = activeHouseholdCode;
+
+      dot.className = 'w-2 h-2 rounded-full shrink-0';
+      if (status === 'live') {
+        dot.classList.add('bg-emerald-500');
+        text.textContent = detailText || `Live synced • ${activeHouseholdCode}`;
+        if (modalBadge) {
+          modalBadge.textContent = 'Live Synced';
+          modalBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+        }
+      } else if (status === 'connecting') {
+        dot.classList.add('bg-amber-400', 'animate-pulse');
+        text.textContent = detailText || 'Connecting to cloud...';
+        if (modalBadge) {
+          modalBadge.textContent = 'Connecting...';
+          modalBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+        }
+      } else {
+        dot.classList.add('bg-slate-400');
+        text.textContent = detailText || `Offline cached • ${activeHouseholdCode}`;
+        if (modalBadge) {
+          modalBadge.textContent = 'Offline Cached';
+          modalBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700';
+        }
+      }
+    }
+
+    // Persist state to both Local Cache and Firestore Cloud Document
+    async function persistState(customToast) {
+      state.updatedAt = Date.now();
+      saveLocalCache(activeHouseholdCode, state);
+
+      if (customToast) {
+        showToast(customToast);
+      }
+
+      if (!db || !currentUser) return;
+
+      try {
+        // Strict Rule 1 Path: /artifacts/{appId}/public/data/{collectionName}/{documentId}
+        const householdDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'freezers', activeHouseholdCode);
+        await setDoc(householdDocRef, {
+          categories: state.categories,
+          savedCatalog: state.savedCatalog,
+          inventory: state.inventory,
+          isSampleData: Boolean(state.isSampleData),
+          updatedAt: state.updatedAt,
+          lastUpdatedBy: currentUser.uid
+        });
+      } catch (err) {
+        console.error('Cloud sync write error:', err);
+        setSyncStatus('offline', `Offline cached • ${activeHouseholdCode}`);
+      }
+    }
+
+    // Subscribe to real-time updates for a Household Code
+    function subscribeToHousehold(code, options = { isJoinedExternal: false, mergeState: null }) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      hasReceivedFirstSnapshot = false;
+      activeHouseholdCode = code;
+      localStorage.setItem(ACTIVE_CODE_KEY, code);
+      updateUrlWithCode(code);
+
+      state = loadCachedStateForCode(code, options.isJoinedExternal);
+      renderApp();
+
+      if (!db || !currentUser) {
+        setSyncStatus('offline', `Offline cached • ${code}`);
+        return;
+      }
+
+      setSyncStatus('connecting', `Syncing ${code}...`);
+
+      // Strict Rule 1 Path: /artifacts/{appId}/public/data/freezers/{code}
+      const householdDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'freezers', code);
+
+      unsubscribeSnapshot = onSnapshot(
+        householdDocRef,
+        async (snapshot) => {
+          if (snapshot.exists()) {
+            const remoteData = snapshot.data();
+            const incomingState = {
+              isSampleData: Boolean(remoteData.isSampleData),
+              categories: Array.isArray(remoteData.categories) ? remoteData.categories : [...DEFAULT_CATEGORIES],
+              savedCatalog: Array.isArray(remoteData.savedCatalog) ? remoteData.savedCatalog : [],
+              inventory: Array.isArray(remoteData.inventory) ? remoteData.inventory : [],
+              updatedAt: remoteData.updatedAt || Date.now()
+            };
+            ensureCategoriesValid(incomingState);
+
+            // If user requested merging their previous local items upon joining this household
+            if (!hasReceivedFirstSnapshot && options.mergeState) {
+              const merged = mergeStates(incomingState, options.mergeState);
+              state = merged;
+              options.mergeState = null;
+              hasReceivedFirstSnapshot = true;
+              saveLocalCache(code, state);
+              renderApp();
+              await persistState(`Merged & synced with ${code}!`);
+              setSyncStatus('live', `Live synced • ${code}`);
+              return;
+            }
+
+            hasReceivedFirstSnapshot = true;
+            state = incomingState;
+            saveLocalCache(code, state);
+            renderApp();
+            refreshOpenModals();
+            setSyncStatus('live', `Live synced • ${code}`);
+          } else {
+            // Document does not exist yet in cloud — seed it with current state (or merged state)
+            hasReceivedFirstSnapshot = true;
+            if (options.mergeState) {
+              state = mergeStates(state, options.mergeState);
+              options.mergeState = null;
+            }
+            ensureCategoriesValid(state);
+            saveLocalCache(code, state);
+            renderApp();
+            await persistState();
+            setSyncStatus('live', `Live synced • ${code}`);
+          }
+        },
+        (error) => {
+          console.error('Firestore onSnapshot error:', error);
+          setSyncStatus('offline', `Offline cached • ${code}`);
+        }
+      );
+    }
+
+    // Merge local categories, dropdown items, and active freezer items into target cloud state
+    function mergeStates(target, source) {
+      const result = {
+        isSampleData: false,
+        categories: [...target.categories],
+        savedCatalog: [...target.savedCatalog],
+        inventory: [...target.inventory],
+        updatedAt: Date.now()
+      };
+
+      // Merge categories
+      const catSet = new Set(result.categories.map((c) => c.toLowerCase()));
+      (source.categories || []).forEach((cat) => {
+        if (!catSet.has(cat.toLowerCase())) {
+          const otherIdx = result.categories.findIndex((c) => c.toLowerCase() === FALLBACK_CATEGORY.toLowerCase());
+          if (otherIdx >= 0) result.categories.splice(otherIdx, 0, cat);
+          else result.categories.push(cat);
+          catSet.add(cat.toLowerCase());
+        }
+      });
+
+      // Merge saved dropdown catalog
+      const catalogSet = new Set(result.savedCatalog.map((c) => c.name.toLowerCase()));
+      (source.savedCatalog || []).forEach((item) => {
+        if (!catalogSet.has(item.name.toLowerCase())) {
+          result.savedCatalog.push({ ...item });
+          catalogSet.add(item.name.toLowerCase());
+        }
+      });
+      result.savedCatalog.sort((a, b) => a.name.localeCompare(b.name));
+
+      // Merge active inventory items (skip sample items)
+      const existingIds = new Set(result.inventory.map((i) => i.id));
+      (source.inventory || []).forEach((item) => {
+        if (!String(item.id).startsWith('sample-') && !existingIds.has(item.id)) {
+          result.inventory.push({ ...item });
+          existingIds.add(item.id);
+        }
+      });
+
+      ensureCategoriesValid(result);
+      return result;
+    }
+
+    // Initialize Firebase Auth & Firestore (Strict Rule 3: Auth before queries)
+    async function initCloudSync() {
+      setSyncStatus('connecting', `Connecting • ${activeHouseholdCode}`);
+
+      if (!firebaseConfig) {
+        setSyncStatus('offline', `Local mode • ${activeHouseholdCode}`);
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) {
+          setSyncStatus('offline', `Offline cached • ${activeHouseholdCode}`);
+          return;
+        }
+
+        isCloudReady = true;
+        subscribeToHousehold(activeHouseholdCode, { isJoinedExternal: Boolean(urlInviteCode) });
+      } catch (err) {
+        console.error('Firebase initialization failed:', err);
+        setSyncStatus('offline', `Offline cached • ${activeHouseholdCode}`);
+      }
+    }
+
+    // Toast notification
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMessage');
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    // Reliable Clipboard Copy helper (works inside sandboxed iframes too)
+    function copyTextToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Could not copy automatically — select & copy manually');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function normalizeName(str) {
+      return str.trim().replace(/\s+/g, ' ');
+    }
+
+    // Add a custom category
+    function addCategory(rawName) {
+      const clean = normalizeName(rawName);
+      if (!clean) return { added: false, name: '' };
+      const existing = state.categories.find((c) => c.toLowerCase() === clean.toLowerCase());
+      if (existing) {
+        return { added: false, name: existing };
+      }
+      const otherIdx = state.categories.findIndex((c) => c.toLowerCase() === FALLBACK_CATEGORY.toLowerCase());
+      if (otherIdx >= 0) {
+        state.categories.splice(otherIdx, 0, clean);
+      } else {
+        state.categories.push(clean);
+      }
+      persistState();
+      return { added: true, name: clean };
+    }
+
+    // Delete a custom category and safely reassign affected items to fallback category
+    function deleteCategory(categoryName) {
+      if (categoryName.toLowerCase() === FALLBACK_CATEGORY.toLowerCase()) {
+        showToast(`"${FALLBACK_CATEGORY}" is the default fallback category`);
+        return;
+      }
+      state.categories = state.categories.filter((c) => c !== categoryName);
+      ensureCategoriesValid(state);
+
+      let reassignedCount = 0;
+      state.inventory.forEach((item) => {
+        if (item.category === categoryName) {
+          item.category = FALLBACK_CATEGORY;
+          reassignedCount++;
+        }
+      });
+      state.savedCatalog.forEach((item) => {
+        if (item.category === categoryName) {
+          item.category = FALLBACK_CATEGORY;
+        }
+      });
+
+      if (activeFilter === categoryName) {
+        activeFilter = 'ALL';
+      }
+
+      persistState(
+        reassignedCount > 0
+          ? `Deleted "${categoryName}" (${reassignedCount} moved to ${FALLBACK_CATEGORY})`
+          : `Deleted category "${categoryName}"`
+      );
+      renderApp();
+      renderCategoriesModalList();
+    }
+
+    // Populate all <select> dropdowns that list categories
+    function populateCategorySelects() {
+      const selectIds = ['itemCategorySelect', 'editCategory', 'catalogNewCategorySelect'];
+      selectIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prevValue = el.value;
+        el.innerHTML = state.categories
+          .map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
+          .join('');
+        if (prevValue && state.categories.includes(prevValue)) {
+          el.value = prevValue;
+        }
+      });
+    }
+
+    // Save or update an item name in the persistent dropdown catalog
+    function upsertSavedCatalogItem(name, category, unit, location) {
+      const cleanName = normalizeName(name);
+      if (!cleanName) return false;
+
+      const existingIndex = state.savedCatalog.findIndex(
+        (item) => item.name.toLowerCase() === cleanName.toLowerCase()
+      );
+      const defaultCat = state.categories[0] || FALLBACK_CATEGORY;
+
+      if (existingIndex >= 0) {
+        if (category) state.savedCatalog[existingIndex].category = category;
+        if (unit) state.savedCatalog[existingIndex].unit = unit;
+        if (location) state.savedCatalog[existingIndex].location = location;
+        return false;
+      } else {
+        state.savedCatalog.push({
+          name: cleanName,
+          category: category || defaultCat,
+          unit: unit || 'packs',
+          location: location || 'Main Shelf'
+        });
+        state.savedCatalog.sort((a, b) => a.name.localeCompare(b.name));
+        return true;
+      }
+    }
+
+    // Calculate age in days & return badge metadata
+    function getAgeInfo(dateFrozenStr) {
+      if (!dateFrozenStr) {
+        return { days: 0, label: 'Today', isUseFirst: false, badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      }
+      const [y, m, d] = dateFrozenStr.split('-').map(Number);
+      const frozenDate = new Date(y, m - 1, d);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const diffMs = today - frozenDate;
+      const days = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+
+      let label = '';
+      if (days === 0) label = 'Today';
+      else if (days === 1) label = '1 day ago';
+      else if (days < 30) label = `${days}d ago`;
+      else {
+        const months = Math.floor(days / 30);
+        label = months === 1 ? '1 mo ago' : `${months} mos ago`;
+      }
+
+      if (days >= 180) {
+        return {
+          days,
+          label: `Use First • ${label}`,
+          isUseFirst: true,
+          badgeClass: 'bg-rose-50 text-rose-700 border-rose-200'
+        };
+      }
+      if (days >= 90) {
+        return {
+          days,
+          label: `Use Soon • ${label}`,
+          isUseFirst: true,
+          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200'
+        };
+      }
+      if (days >= 30) {
+        return {
+          days,
+          label: `Good • ${label}`,
+          isUseFirst: false,
+          badgeClass: 'bg-sky-50 text-sky-700 border-sky-200'
+        };
+      }
+      return {
+        days,
+        label: `Fresh • ${label}`,
+        isUseFirst: false,
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Render the hybrid saved-items dropdown
+    function renderSavedDropdown() {
+      const dropdown = document.getElementById('savedItemsDropdown');
+      const inputVal = document.getElementById('itemNameInput').value.trim().toLowerCase();
+
+      const matches = state.savedCatalog.filter((item) =>
+        !inputVal || item.name.toLowerCase().includes(inputVal)
+      );
+
+      let html = `
+        <div class="px-3.5 py-2 bg-slate-50 flex items-center justify-between text-[11px] font-semibold text-slate-500 sticky top-0">
+          <span>SAVED ITEMS (${state.savedCatalog.length})</span>
+          <span class="text-sky-600">Tap to autofill</span>
+        </div>
+      `;
+
+      if (matches.length === 0) {
+        if (inputVal) {
+          html += `
+            <div class="px-4 py-3 text-xs text-slate-600 flex items-center justify-between">
+              <span>No saved match for "<strong>${escapeHtml(document.getElementById('itemNameInput').value.trim())}</strong>"</span>
+              <span class="text-sky-600 font-semibold">Will auto-save on Add</span>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="px-4 py-4 text-xs text-slate-500 text-center">
+              Your saved dropdown list is empty. Type any item name above and click <strong>Add to Freezer</strong> to save it here!
+            </div>
+          `;
+        }
+      } else {
+        matches.forEach((item) => {
+          html += `
+            <button
+              type="button"
+              data-select-catalog="${escapeHtml(item.name)}"
+              class="w-full text-left px-3.5 py-2.5 hover:bg-sky-50 active:bg-sky-100 transition flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <div>
+                <p class="text-sm font-semibold text-slate-800">${escapeHtml(item.name)}</p>
+                <p class="text-[11px] text-slate-400">${escapeHtml(item.category)} • ${escapeHtml(item.location)}</p>
+              </div>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">
+                ${escapeHtml(item.unit)}
+              </span>
+            </button>
+          `;
+        });
+      }
+
+      dropdown.innerHTML = html;
+
+      dropdown.querySelectorAll('[data-select-catalog]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const chosenName = btn.getAttribute('data-select-catalog');
+          const catalogObj = state.savedCatalog.find((c) => c.name === chosenName);
+          document.getElementById('itemNameInput').value = chosenName;
+          if (catalogObj) {
+            const catToUse = state.categories.includes(catalogObj.category)
+              ? catalogObj.category
+              : FALLBACK_CATEGORY;
+            document.getElementById('itemCategorySelect').value = catToUse;
+            document.getElementById('itemUnitSelect').value = catalogObj.unit;
+            document.getElementById('itemLocationSelect').value = catalogObj.location;
+          }
+          updateClearButtonVisibility();
+          closeDropdown();
+          document.getElementById('itemQtyInput').focus();
+        });
+      });
+    }
+
+    function openDropdown() {
+      isDropdownOpen = true;
+      renderSavedDropdown();
+      document.getElementById('savedItemsDropdown').classList.remove('hidden');
+      document.getElementById('dropdownChevron').classList.add('rotate-180');
+    }
+
+    function closeDropdown() {
+      isDropdownOpen = false;
+      document.getElementById('savedItemsDropdown').classList.add('hidden');
+      document.getElementById('dropdownChevron').classList.remove('rotate-180');
+    }
+
+    function updateClearButtonVisibility() {
+      const val = document.getElementById('itemNameInput').value;
+      const btn = document.getElementById('btnClearNameInput');
+      if (val.length > 0) btn.classList.remove('hidden');
+      else btn.classList.add('hidden');
+    }
+
+    function renderFilterPills() {
+      const filterItems = [
+        { id: 'ALL', label: 'All Items' },
+        { id: 'USE_FIRST', label: 'Use First' },
+        { id: 'OUT_OF_STOCK', label: 'Out (0)' },
+        ...state.categories.map((cat) => ({ id: cat, label: cat }))
+      ];
+
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = filterItems
+        .map((cat) => {
+          const isActive = activeFilter === cat.id;
+          const classes = isActive
+            ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+          return `
+            <button
+              type="button"
+              data-filter-pill="${escapeHtml(cat.id)}"
+              class="shrink-0 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${classes}"
+            >
+              ${escapeHtml(cat.label)}
+            </button>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('[data-filter-pill]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.getAttribute('data-filter-pill');
+          renderApp();
+        });
+      });
+    }
+
+    function renderStats() {
+      document.getElementById('catalogCountBadge').textContent = state.savedCatalog.length;
+      document.getElementById('categoryCountBadge').textContent = state.categories.length;
+      document.getElementById('headerCodeBadge').textContent = activeHouseholdCode;
+      document.getElementById('displayHouseholdCode').textContent = activeHouseholdCode;
+
+      const banner = document.getElementById('sampleBanner');
+      if (state.isSampleData) banner.classList.remove('hidden');
+      else banner.classList.add('hidden');
+
+      const activeItems = state.inventory.filter((i) => Number(i.qty) > 0);
+      const totalUnits = activeItems.reduce((sum, i) => sum + Number(i.qty), 0);
+      const useFirstCount = activeItems.filter((i) => getAgeInfo(i.dateFrozen).isUseFirst).length;
+      const outOfStockCount = state.inventory.filter((i) => Number(i.qty) <= 0).length;
+
+      const formattedUnits = Number.isInteger(totalUnits) ? totalUnits : totalUnits.toFixed(1);
+
+      document.getElementById('statTotalUnits').textContent = formattedUnits;
+      document.getElementById('statDistinctItems').textContent = `${activeItems.length} active ${activeItems.length === 1 ? 'entry' : 'entries'}`;
+      document.getElementById('statUseFirst').textContent = useFirstCount;
+      document.getElementById('statOutOfStock').textContent = outOfStockCount;
+    }
+
+    function renderInventoryList() {
+      const container = document.getElementById('inventoryList');
+      const q = searchQuery.trim().toLowerCase();
+
+      let filtered = state.inventory.filter((item) => {
+        if (q) {
+          const hay = `${item.name} ${item.category} ${item.location} ${item.note || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (locationFilter !== 'ALL' && item.location !== locationFilter) {
+          return false;
+        }
+        if (activeFilter === 'USE_FIRST') {
+          return Number(item.qty) > 0 && getAgeInfo(item.dateFrozen).isUseFirst;
+        }
+        if (activeFilter === 'OUT_OF_STOCK') {
+          return Number(item.qty) <= 0;
+        }
+        if (activeFilter !== 'ALL') {
+          return item.category === activeFilter;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (activeFilter !== 'OUT_OF_STOCK') {
+          const aZero = Number(a.qty) <= 0 ? 1 : 0;
+          const bZero = Number(b.qty) <= 0 ? 1 : 0;
+          if (aZero !== bZero) return aZero - bZero;
+        }
+
+        if (sortBy === 'oldest') {
+          return (a.dateFrozen || '').localeCompare(b.dateFrozen || '');
+        }
+        if (sortBy === 'newest') {
+          return (b.dateFrozen || '').localeCompare(a.dateFrozen || '');
+        }
+        if (sortBy === 'name') {
+          return a.name.localeCompare(b.name);
+        }
+        if (sortBy === 'qty_asc') {
+          return Number(a.qty) - Number(b.qty);
+        }
+        return 0;
+      });
+
+      document.getElementById('visibleCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-700">No freezer items match this view</p>
+            <p class="text-xs text-slate-500 mt-1">Add an item above or clear your active search/category filters.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((item) => {
+          const qty = Number(item.qty);
+          const isOut = qty <= 0;
+          const age = getAgeInfo(item.dateFrozen);
+
+          return `
+            <article class="bg-white rounded-2xl border ${isOut ? 'border-slate-200 bg-slate-50/70' : 'border-slate-200/90'} p-3.5 sm:p-4 shadow-xs transition">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    ${
+                      isOut
+                        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200">Out of Stock</span>`
+                        : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${age.badgeClass}">${escapeHtml(age.label)}</span>`
+                    }
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">
+                      ${escapeHtml(item.location)}
+                    </span>
+                    <span class="text-[11px] text-slate-400 font-medium">
+                      ${escapeHtml(item.category)}
+                    </span>
+                  </div>
+
+                  <h3 class="text-base font-bold ${isOut ? 'text-slate-500 line-through' : 'text-slate-900'} truncate">
+                    ${escapeHtml(item.name)}
+                  </h3>
+
+                  ${
+                    item.note
+                      ? `<p class="text-xs text-slate-500 mt-0.5 truncate">${escapeHtml(item.note)}</p>`
+                      : ''
+                  }
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${
+                    isOut
+                      ? `
+                        <button
+                          type="button"
+                          data-restock-id="${escapeHtml(item.id)}"
+                          class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
+                        >
+                          + Restock
+                        </button>
+                        <button
+                          type="button"
+                          data-remove-id="${escapeHtml(item.id)}"
+                          class="p-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-700 transition cursor-pointer"
+                          title="Remove from list (keeps name in dropdown)"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      `
+                      : `
+                        <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200/80">
+                          <button
+                            type="button"
+                            data-dec-id="${escapeHtml(item.id)}"
+                            aria-label="Decrease quantity of ${escapeHtml(item.name)}"
+                            class="w-9 h-9 rounded-lg bg-white hover:bg-rose-50 active:bg-rose-100 text-slate-700 hover:text-rose-700 font-bold text-lg flex items-center justify-center shadow-2xs transition cursor-pointer"
+                          >
+                            −
+                          </button>
+                          <div class="px-2.5 text-center min-w-[3.4rem]">
+                            <span class="block text-sm font-extrabold text-slate-900 leading-none">${qty}</span>
+                            <span class="block text-[10px] font-medium text-slate-500 mt-0.5">${escapeHtml(item.unit)}</span>
+                          </div>
+                          <button
+                            type="button"
+                            data-inc-id="${escapeHtml(item.id)}"
+                            aria-label="Increase quantity of ${escapeHtml(item.name)}"
+                            class="w-9 h-9 rounded-lg bg-white hover:bg-emerald-50 active:bg-emerald-100 text-slate-700 hover:text-emerald-700 font-bold text-lg flex items-center justify-center shadow-2xs transition cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+                      `
+                  }
+
+                  <button
+                    type="button"
+                    data-edit-id="${escapeHtml(item.id)}"
+                    aria-label="Edit ${escapeHtml(item.name)}"
+                    class="p-2.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                    title="Edit item details"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('[data-inc-id]').forEach((btn) => {
+        btn.addEventListener('click', () => adjustQty(btn.getAttribute('data-inc-id'), 1));
+      });
+      container.querySelectorAll('[data-dec-id]').forEach((btn) => {
+        btn.addEventListener('click', () => adjustQty(btn.getAttribute('data-dec-id'), -1));
+      });
+      container.querySelectorAll('[data-restock-id]').forEach((btn) => {
+        btn.addEventListener('click', () => restockItem(btn.getAttribute('data-restock-id')));
+      });
+      container.querySelectorAll('[data-remove-id]').forEach((btn) => {
+        btn.addEventListener('click', () => removeEntry(btn.getAttribute('data-remove-id')));
+      });
+      container.querySelectorAll('[data-edit-id]').forEach((btn) => {
+        btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-edit-id')));
+      });
+    }
+
+    function adjustQty(id, delta) {
+      const item = state.inventory.find((i) => i.id === id);
+      if (!item) return;
+      const nextQty = Math.max(0, Number((Number(item.qty) + delta).toFixed(2)));
+      item.qty = nextQty;
+      renderApp();
+      persistState(nextQty === 0 ? `${item.name} marked Out of Stock` : '');
+    }
+
+    function restockItem(id) {
+      const item = state.inventory.find((i) => i.id === id);
+      if (!item) return;
+      item.qty = 1;
+      item.dateFrozen = getRelativeDateISO(0);
+      renderApp();
+      persistState(`Restocked 1 ${item.unit} of ${item.name}`);
+    }
+
+    function removeEntry(id) {
+      const idx = state.inventory.findIndex((i) => i.id === id);
+      if (idx === -1) return;
+      const removed = state.inventory[idx];
+      state.inventory.splice(idx, 1);
+      renderApp();
+      persistState(`Removed ${removed.name} (kept in saved dropdown)`);
+    }
+
+    function renderCatalogModalList() {
+      const container = document.getElementById('catalogListContainer');
+      if (state.savedCatalog.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">No saved item names yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = state.savedCatalog
+        .map(
+          (item) => `
+            <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div>
+                <p class="text-sm font-semibold text-slate-800">${escapeHtml(item.name)}</p>
+                <p class="text-[11px] text-slate-500">${escapeHtml(item.category)} • Default: ${escapeHtml(item.unit)} (${escapeHtml(item.location)})</p>
+              </div>
+              <button
+                type="button"
+                data-delete-catalog="${escapeHtml(item.name)}"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-100 transition cursor-pointer"
+                title="Remove from saved dropdown list"
+              >
+                Remove
+              </button>
+            </div>
+          `
+        )
+        .join('');
+
+      container.querySelectorAll('[data-delete-catalog]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nameToRemove = btn.getAttribute('data-delete-catalog');
+          state.savedCatalog = state.savedCatalog.filter((c) => c.name !== nameToRemove);
+          renderCatalogModalList();
+          renderStats();
+          if (isDropdownOpen) renderSavedDropdown();
+          persistState(`Removed "${nameToRemove}" from dropdown`);
+        });
+      });
+    }
+
+    function renderCategoriesModalList() {
+      const container = document.getElementById('categoriesListContainer');
+      if (!container) return;
+
+      container.innerHTML = state.categories
+        .map((cat) => {
+          const isFallback = cat.toLowerCase() === FALLBACK_CATEGORY.toLowerCase();
+          const activeItemCount = state.inventory.filter((i) => i.category === cat).length;
+          const savedCount = state.savedCatalog.filter((c) => c.category === cat).length;
+
+          return `
+            <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div>
+                <div class="flex items-center gap-2">
+                  <p class="text-sm font-semibold text-slate-800">${escapeHtml(cat)}</p>
+                  ${
+                    isFallback
+                      ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Default</span>`
+                      : ''
+                  }
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  ${activeItemCount} freezer ${activeItemCount === 1 ? 'entry' : 'entries'} • ${savedCount} saved dropdown ${savedCount === 1 ? 'item' : 'items'}
+                </p>
+              </div>
+              ${
+                isFallback
+                  ? `<span class="text-[11px] font-medium text-slate-400 px-2">Fallback</span>`
+                  : `<button
+                      type="button"
+                      data-delete-category="${escapeHtml(cat)}"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-100 transition cursor-pointer"
+                      title="Delete category"
+                    >
+                      Delete
+                    </button>`
+              }
+            </div>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('[data-delete-category]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const catToDelete = btn.getAttribute('data-delete-category');
+          deleteCategory(catToDelete);
+        });
+      });
+    }
+
+    function refreshOpenModals() {
+      if (!document.getElementById('catalogModal').classList.contains('hidden')) {
+        renderCatalogModalList();
+      }
+      if (!document.getElementById('categoriesModal').classList.contains('hidden')) {
+        renderCategoriesModalList();
+      }
+      if (isDropdownOpen) {
+        renderSavedDropdown();
+      }
+    }
+
+    function openEditModal(id) {
+      const item = state.inventory.find((i) => i.id === id);
+      if (!item) return;
+      populateCategorySelects();
+      pendingDeleteConfirmId = null;
+      document.getElementById('btnDeleteEntry').textContent = 'Delete Entry';
+      document.getElementById('editItemId').value = item.id;
+      document.getElementById('editName').value = item.name;
+      document.getElementById('editQty').value = item.qty;
+      document.getElementById('editUnit').value = item.unit;
+      document.getElementById('editCategory').value = state.categories.includes(item.category)
+        ? item.category
+        : FALLBACK_CATEGORY;
+      document.getElementById('editLocation').value = item.location;
+      document.getElementById('editDate').value = item.dateFrozen || getRelativeDateISO(0);
+      document.getElementById('editNote').value = item.note || '';
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function renderApp() {
+      populateCategorySelects();
+      renderStats();
+      renderFilterPills();
+      renderInventoryList();
+    }
+
+    // Bind UI Event Listeners
+    function init() {
+      document.getElementById('itemDateInput').value = getRelativeDateISO(0);
+
+      const nameInput = document.getElementById('itemNameInput');
+      const toggleBtn = document.getElementById('btnToggleDropdown');
+      const clearBtn = document.getElementById('btnClearNameInput');
+
+      nameInput.addEventListener('focus', () => openDropdown());
+      nameInput.addEventListener('input', () => {
+        updateClearButtonVisibility();
+        openDropdown();
+      });
+
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isDropdownOpen) closeDropdown();
+        else {
+          nameInput.focus();
+          openDropdown();
+        }
+      });
+
+      clearBtn.addEventListener('click', () => {
+        nameInput.value = '';
+        updateClearButtonVisibility();
+        nameInput.focus();
+        openDropdown();
+      });
+
+      document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('comboboxWrapper');
+        if (!wrapper.contains(e.target)) {
+          closeDropdown();
+        }
+      });
+
+      // Add Item Form Submission
+      document.getElementById('addItemForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const rawName = document.getElementById('itemNameInput').value;
+        const cleanName = normalizeName(rawName);
+        if (!cleanName) return;
+
+        const qty = Math.max(0.1, Number(document.getElementById('itemQtyInput').value) || 1);
+        const unit = document.getElementById('itemUnitSelect').value;
+        const category = document.getElementById('itemCategorySelect').value;
+        const location = document.getElementById('itemLocationSelect').value;
+        const dateFrozen = document.getElementById('itemDateInput').value || getRelativeDateISO(0);
+        const note = document.getElementById('itemNoteInput').value.trim();
+
+        const wasNewlySaved = upsertSavedCatalogItem(cleanName, category, unit, location);
+
+        const zeroEntry = state.inventory.find(
+          (i) => i.name.toLowerCase() === cleanName.toLowerCase() && Number(i.qty) === 0
+        );
+
+        if (zeroEntry) {
+          zeroEntry.name = cleanName;
+          zeroEntry.qty = qty;
+          zeroEntry.unit = unit;
+          zeroEntry.category = category;
+          zeroEntry.location = location;
+          zeroEntry.dateFrozen = dateFrozen;
+          zeroEntry.note = note;
+        } else {
+          state.inventory.unshift({
+            id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name: cleanName,
+            qty,
+            unit,
+            category,
+            location,
+            dateFrozen,
+            note
+          });
+        }
+
+        state.isSampleData = false;
+
+        document.getElementById('itemNameInput').value = '';
+        document.getElementById('itemQtyInput').value = '1';
+        document.getElementById('itemNoteInput').value = '';
+        document.getElementById('itemDateInput').value = getRelativeDateISO(0);
+        updateClearButtonVisibility();
+        closeDropdown();
+
+        renderApp();
+        persistState(
+          wasNewlySaved
+            ? `Added "${cleanName}" & saved to dropdown!`
+            : `Added ${qty} ${unit} of "${cleanName}"`
+        );
+      });
+
+      // Search, Location & Sort Controls
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderInventoryList();
+      });
+
+      document.getElementById('filterLocationSelect').addEventListener('change', (e) => {
+        locationFilter = e.target.value;
+        renderInventoryList();
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        sortBy = e.target.value;
+        renderInventoryList();
+      });
+
+      // Quick Stat Card Filters
+      document.getElementById('btnStatUseFirst').addEventListener('click', () => {
+        activeFilter = activeFilter === 'USE_FIRST' ? 'ALL' : 'USE_FIRST';
+        renderApp();
+      });
+
+      document.getElementById('btnStatOutOfStock').addEventListener('click', () => {
+        activeFilter = activeFilter === 'OUT_OF_STOCK' ? 'ALL' : 'OUT_OF_STOCK';
+        renderApp();
+      });
+
+      // Clear Sample Data Banner Button
+      document.getElementById('btnClearSampleBanner').addEventListener('click', () => {
+        state = {
+          isSampleData: false,
+          categories: [...DEFAULT_CATEGORIES],
+          savedCatalog: [],
+          inventory: [],
+          updatedAt: Date.now()
+        };
+        renderApp();
+        persistState('Sample data cleared — ready for your freezer!');
+      });
+
+      // Inline Quick New Category Controls
+      const inlineCreator = document.getElementById('inlineCategoryCreator');
+      const inlineInput = document.getElementById('inlineNewCategoryInput');
+
+      document.getElementById('btnInlineAddCategory').addEventListener('click', () => {
+        inlineCreator.classList.toggle('hidden');
+        if (!inlineCreator.classList.contains('hidden')) {
+          inlineInput.value = '';
+          inlineInput.focus();
+        }
+      });
+
+      document.getElementById('btnCancelInlineCategory').addEventListener('click', () => {
+        inlineCreator.classList.add('hidden');
+        inlineInput.value = '';
+      });
+
+      function handleSaveInlineCategory() {
+        const res = addCategory(inlineInput.value);
+        if (!res.name) return;
+        inlineCreator.classList.add('hidden');
+        inlineInput.value = '';
+        renderApp();
+        document.getElementById('itemCategorySelect').value = res.name;
+        showToast(
+          res.added
+            ? `Category "${res.name}" added & selected!`
+            : `Selected existing category "${res.name}"`
+        );
+      }
+
+      document.getElementById('btnSaveInlineCategory').addEventListener('click', handleSaveInlineCategory);
+      inlineInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleSaveInlineCategory();
+        } else if (e.key === 'Escape') {
+          inlineCreator.classList.add('hidden');
+        }
+      });
+
+      // Sync / Share Modal Controls
+      document.getElementById('btnOpenSync').addEventListener('click', () => {
+        document.getElementById('displayHouseholdCode').textContent = activeHouseholdCode;
+        document.getElementById('syncModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseSync').addEventListener('click', () => {
+        document.getElementById('syncModal').classList.add('hidden');
+      });
+
+      document.getElementById('btnCopySyncCode').addEventListener('click', () => {
+        copyTextToClipboard(activeHouseholdCode, `Copied Household Code: ${activeHouseholdCode}`);
+      });
+
+      document.getElementById('btnCopyInviteLink').addEventListener('click', () => {
+        const inviteUrl = buildInviteUrl(activeHouseholdCode);
+        copyTextToClipboard(inviteUrl, 'Invite link copied! Send it to sync live.');
+      });
+
+      document.getElementById('joinHouseholdForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inputEl = document.getElementById('joinCodeInput');
+        const newCode = normalizeHouseholdCode(inputEl.value);
+        if (!newCode || newCode.length < 4) {
+          showToast('Please enter a valid Household Sync Code');
+          return;
+        }
+        if (newCode === activeHouseholdCode) {
+          showToast(`Already connected to ${newCode}`);
+          return;
+        }
+
+        const shouldMerge = document.getElementById('chkMergeLocalOnJoin').checked;
+        const previousStateSnapshot = shouldMerge ? JSON.parse(JSON.stringify(state)) : null;
+
+        inputEl.value = '';
+        document.getElementById('chkMergeLocalOnJoin').checked = false;
+        document.getElementById('syncModal').classList.add('hidden');
+
+        subscribeToHousehold(newCode, {
+          isJoinedExternal: true,
+          mergeState: previousStateSnapshot
+        });
+        showToast(`Connected to household ${newCode}`);
+      });
+
+      document.getElementById('btnNewHouseholdCode').addEventListener('click', () => {
+        const freshCode = generateHouseholdCode();
+        state = createInitialSampleState(true);
+        document.getElementById('syncModal').classList.add('hidden');
+        subscribeToHousehold(freshCode, { isJoinedExternal: true });
+        showToast(`Created fresh freezer: ${freshCode}`);
+      });
+
+      document.getElementById('btnClearInventoryOnly').addEventListener('click', () => {
+        state.inventory = [];
+        state.isSampleData = false;
+        document.getElementById('syncModal').classList.add('hidden');
+        renderApp();
+        persistState('Active freezer items cleared');
+      });
+
+      // JSON Export & Import inside Sync Modal
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const exportPayload = {
+          householdCode: activeHouseholdCode,
+          ...state
+        };
+        const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `freezerflow-${activeHouseholdCode}-${getRelativeDateISO(0)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('JSON backup downloaded');
+      });
+
+      document.getElementById('inputImportJson').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (!Array.isArray(imported.inventory) || !Array.isArray(imported.savedCatalog)) {
+              throw new Error('Invalid backup format');
+            }
+            state = {
+              isSampleData: false,
+              categories: Array.isArray(imported.categories) ? imported.categories : [...DEFAULT_CATEGORIES],
+              savedCatalog: imported.savedCatalog,
+              inventory: imported.inventory,
+              updatedAt: Date.now()
+            };
+            ensureCategoriesValid(state);
+            document.getElementById('syncModal').classList.add('hidden');
+            renderApp();
+            persistState('Backup imported & synced to household!');
+          } catch (err) {
+            showToast('Invalid JSON backup file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Categories Modal Controls
+      document.getElementById('btnOpenCategories').addEventListener('click', () => {
+        renderCategoriesModalList();
+        document.getElementById('categoriesModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseCategories').addEventListener('click', () => {
+        document.getElementById('categoriesModal').classList.add('hidden');
+      });
+      document.getElementById('categoryAddForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('categoryNewNameInput');
+        const res = addCategory(input.value);
+        if (!res.name) return;
+        input.value = '';
+        renderCategoriesModalList();
+        renderApp();
+        document.getElementById('itemCategorySelect').value = res.name;
+        showToast(
+          res.added
+            ? `Added category "${res.name}"`
+            : `Category "${res.name}" already exists`
+        );
+      });
+
+      // Catalog Modal Controls
+      document.getElementById('btnOpenCatalog').addEventListener('click', () => {
+        populateCategorySelects();
+        renderCatalogModalList();
+        document.getElementById('catalogModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseCatalog').addEventListener('click', () => {
+        document.getElementById('catalogModal').classList.add('hidden');
+      });
+      document.getElementById('catalogAddForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('catalogNewNameInput');
+        const clean = normalizeName(input.value);
+        if (!clean) return;
+        const chosenCat = document.getElementById('catalogNewCategorySelect').value || state.categories[0] || FALLBACK_CATEGORY;
+        const chosenUnit = document.getElementById('catalogNewUnitSelect').value || 'packs';
+        const chosenLoc = document.getElementById('catalogNewLocationSelect').value || 'Main Shelf';
+        upsertSavedCatalogItem(clean, chosenCat, chosenUnit, chosenLoc);
+        input.value = '';
+        renderCatalogModalList();
+        renderStats();
+        persistState(`Saved "${clean}" to dropdown`);
+      });
+
+      // Edit Modal Controls
+      document.getElementById('btnCloseEdit').addEventListener('click', () => {
+        document.getElementById('editModal').classList.add('hidden');
+      });
+      document.getElementById('editItemForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editItemId').value;
+        const item = state.inventory.find((i) => i.id === id);
+        if (!item) return;
+
+        const updatedName = normalizeName(document.getElementById('editName').value) || item.name;
+        item.name = updatedName;
+        item.qty = Math.max(0, Number(document.getElementById('editQty').value) || 0);
+        item.unit = document.getElementById('editUnit').value;
+        item.category = document.getElementById('editCategory').value;
+        item.location = document.getElementById('editLocation').value;
+        item.dateFrozen = document.getElementById('editDate').value;
+        item.note = document.getElementById('editNote').value.trim();
+
+        upsertSavedCatalogItem(updatedName, item.category, item.unit, item.location);
+        document.getElementById('editModal').classList.add('hidden');
+        renderApp();
+        persistState(`Updated "${updatedName}"`);
+      });
+
+      document.getElementById('btnDeleteEntry').addEventListener('click', () => {
+        const id = document.getElementById('editItemId').value;
+        if (pendingDeleteConfirmId !== id) {
+          pendingDeleteConfirmId = id;
+          document.getElementById('btnDeleteEntry').textContent = 'Tap again to confirm delete';
+          return;
+        }
+        state.inventory = state.inventory.filter((i) => i.id !== id);
+        document.getElementById('editModal').classList.add('hidden');
+        renderApp();
+        persistState('Entry deleted');
+      });
+
+      // Render immediately from cache, then connect cloud sync
+      renderApp();
+      initCloudSync();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
+```
